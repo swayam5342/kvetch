@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kvetch</title>
+<meta name="description" content="A small language model that writes children's stories in your browser. The engine is written in Go.">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem/1.6 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+  label { display: block; margin: 1rem 0 .25rem; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+  input[type=range] { width: 14rem; vertical-align: middle; }
+  button { font: inherit; padding: .4rem 1.2rem; margin-top: 1rem; }
+  #out { white-space: pre-wrap; min-height: 8rem; margin-top: 1.5rem; }
+  #status { opacity: .75; font-variant-numeric: tabular-nums; }
+</style>
+<h1>kvetch</h1>
+<p>A language model running in this tab. The engine is written in Go.</p>
+<label for="prompt">Start of the story</label>
+<textarea id="prompt" rows="2">Once upon a time</textarea>
+<label for="temp">Temperature <output id="tempv">0.8</output></label>
+<input id="temp" type="range" min="0" max="1.5" step="0.1" value="0.8">
+<div><button id="go" disabled>Generate</button></div>
+<div id="out"></div>
+<p id="status" role="status">Loading the model…</p>
+<footer>
+  <p>The model is stories260K from <a href="https://huggingface.co/karpathy/tinyllamas">karpathy/tinyllamas</a>
+  (MIT licence). It only knows children's stories. Nothing you type leaves this page.</p>
+  <p><a href="https://blog.swayam.li/">blog.swayam.li</a></p>
+</footer>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const worker = new Worker("worker.js");
+  worker.onerror = () => { $("status").textContent = "The worker failed to start. Run `make web`."; };
+  worker.onmessage = ({ data }) => {
+    if (data.type === "text") { $("out").textContent += data.text; return; }
+    if (data.type === "ready") $("status").textContent = "Ready.";
+    if (data.type === "error") $("status").textContent = data.message;
+    if (data.type === "done") $("status").textContent =
+      `${data.tokens} tokens, ${(data.tokens / data.seconds).toFixed(0)} per second`;
+    $("go").disabled = false;
+  };
+  $("temp").oninput = () => { $("tempv").textContent = Number($("temp").value).toFixed(1); };
+  $("go").onclick = () => {
+    $("go").disabled = true;
+    $("out").textContent = $("prompt").value;
+    $("status").textContent = "Generating…";
+    worker.postMessage({ prompt: $("prompt").value, options: {
+      maxTokens: 256, temperature: Number($("temp").value), topK: 40, topP: 0.95,
+      seed: Math.floor(Math.random() * 2 ** 31) } });
+  };
+</script>
+</html>

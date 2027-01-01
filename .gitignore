@@ -1,0 +1,5 @@
+/models/*.gguf
+/web/kvetch.wasm
+/web/wasm_exec.js
+/web/model.gguf
+/kvetch
