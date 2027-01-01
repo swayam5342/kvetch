@@ -20,3 +20,7 @@ Needs Go 1.24 or newer.
 
 Tests compare token ids, logits and greedy output with llama.cpp, using a tiny
 random-weight model in `testdata/`. They need no downloads.
+
+## Licence
+
+[MIT](LICENSE). The models are downloaded separately and have their own licence.
